@@ -1,0 +1,13 @@
+{
+  "APP": {
+    "NAME": "School Management System",
+    "SIGN_IN": "Sign In",
+    "SIGN_OUT": "Sign Out",
+    "DASHBOARD": "Dashboard",
+    "ADMISSIONS": "Admissions",
+    "STUDENTS": "Students",
+    "ATTENDANCE": "Attendance",
+    "FEES": "Fees & Collections",
+    "EXAMINATIONS": "Examinations"
+  }
+}

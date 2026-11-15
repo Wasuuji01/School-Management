@@ -1,0 +1,79 @@
+<div class="layout-container">
+  <!-- Left Sidebar -->
+  <aside class="sidebar" [class.collapsed]="isSidebarCollapsed()">
+    <div class="sidebar-header">
+      <div class="brand-logo">
+        <mat-icon class="school-icon">school</mat-icon>
+      </div>
+      <div class="brand-info" *ngIf="!isSidebarCollapsed()">
+        <span class="brand-name">{{ schoolName }}</span>
+        <span class="board-badge">CBSE Affiliated</span>
+      </div>
+    </div>
+
+    <!-- Nav List -->
+    <nav class="sidebar-nav">
+      <mat-nav-list>
+        <a mat-list-item *ngFor="let item of permittedNavItems()"
+           [routerLink]="item.route"
+           routerLinkActive="active-nav-item"
+           [title]="item.label">
+          <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
+          <span matListItemTitle *ngIf="!isSidebarCollapsed()">{{ item.label }}</span>
+        </a>
+      </mat-nav-list>
+    </nav>
+
+    <!-- Sidebar Footer -->
+    <div class="sidebar-footer" *ngIf="!isSidebarCollapsed()">
+      <span class="version-label">v2.1 Master ERP</span>
+    </div>
+  </aside>
+
+  <!-- Main Body -->
+  <div class="main-wrapper">
+    <!-- Topbar -->
+    <header class="topbar">
+      <button mat-icon-button (click)="toggleSidebar()" aria-label="Toggle Navigation">
+        <mat-icon>menu</mat-icon>
+      </button>
+
+      <div class="topbar-right">
+        <!-- Notification Bell -->
+        <button mat-icon-button aria-label="Notifications">
+          <mat-icon [matBadge]="3" matBadgeColor="warn">notifications</mat-icon>
+        </button>
+
+        <!-- User Profile Menu -->
+        <button mat-button [matMenuTriggerFor]="userMenu" class="user-profile-btn">
+          <div class="avatar-circle">
+            {{ (currentUser()?.username || 'Admin') | slice:0:1 | uppercase }}
+          </div>
+          <span class="user-name">{{ currentUser()?.username || 'School Admin' }}</span>
+          <mat-icon>arrow_drop_down</mat-icon>
+        </button>
+
+        <mat-menu #userMenu="matMenu">
+          <button mat-menu-item routerLink="/settings">
+            <mat-icon>person</mat-icon>
+            <span>My Profile</span>
+          </button>
+          <button mat-menu-item routerLink="/settings">
+            <mat-icon>settings</mat-icon>
+            <span>School Settings</span>
+          </button>
+          <mat-divider></mat-divider>
+          <button mat-menu-item (click)="logout()">
+            <mat-icon color="warn">logout</mat-icon>
+            <span>Sign Out</span>
+          </button>
+        </mat-menu>
+      </div>
+    </header>
+
+    <!-- Main Content Routed Area -->
+    <main class="content-area">
+      <router-outlet></router-outlet>
+    </main>
+  </div>
+</div>

@@ -1,0 +1,100 @@
+<div class="dashboard-page">
+  <app-page-header
+    title="Executive Dashboard"
+    subtitle="Overview of academic session {{ academicSession }} &bull; Single-shift CBSE Operations">
+    <button mat-raised-button color="primary" routerLink="/admissions">
+      <mat-icon>add</mat-icon>
+      New Admission
+    </button>
+    <button mat-stroked-button routerLink="/attendance">
+      <mat-icon>checklist</mat-icon>
+      Mark Attendance
+    </button>
+  </app-page-header>
+
+  <!-- KPI Grid -->
+  <div class="kpi-grid">
+    <app-stat-card
+      *ngFor="let m of metrics"
+      [title]="m.title"
+      [value]="m.value"
+      [icon]="m.icon"
+      [subtitle]="m.subtitle"
+      [trend]="m.trend"
+      [trendPositive]="m.trendPositive"
+      [link]="m.link">
+    </app-stat-card>
+  </div>
+
+  <!-- Quick Actions & Recent Activity -->
+  <div class="dashboard-content-grid">
+    <!-- Quick Actions Card -->
+    <mat-card class="content-card">
+      <mat-card-header>
+        <mat-card-title>Quick Operations</mat-card-title>
+        <mat-card-subtitle>Direct access to routine administrative workflows</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content class="actions-content">
+        <div class="quick-action-item" routerLink="/students">
+          <div class="action-icon student-bg"><mat-icon>person_search</mat-icon></div>
+          <div class="action-info">
+            <span class="action-title">Search Student</span>
+            <span class="action-desc">Lookup student records and profiles</span>
+          </div>
+          <mat-icon class="arrow">chevron_right</mat-icon>
+        </div>
+
+        <div class="quick-action-item" routerLink="/fees">
+          <div class="action-icon fee-bg"><mat-icon>receipt_long</mat-icon></div>
+          <div class="action-info">
+            <span class="action-title">Fee Collection</span>
+            <span class="action-desc">Record payment and generate receipt</span>
+          </div>
+          <mat-icon class="arrow">chevron_right</mat-icon>
+        </div>
+
+        <div class="quick-action-item" routerLink="/examinations">
+          <div class="action-icon exam-bg"><mat-icon>edit_note</mat-icon></div>
+          <div class="action-info">
+            <span class="action-title">Marks Entry</span>
+            <span class="action-desc">Enter and review term assessments</span>
+          </div>
+          <mat-icon class="arrow">chevron_right</mat-icon>
+        </div>
+
+        <div class="quick-action-item" routerLink="/notices">
+          <div class="action-icon notice-bg"><mat-icon>add_alert</mat-icon></div>
+          <div class="action-info">
+            <span class="action-title">Broadcast Notice</span>
+            <span class="action-desc">Publish circular to students or staff</span>
+          </div>
+          <mat-icon class="arrow">chevron_right</mat-icon>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <!-- Recent Circulars & Notices Card -->
+    <mat-card class="content-card">
+      <mat-card-header>
+        <mat-card-title>Institutional Notices</mat-card-title>
+        <mat-card-subtitle>Active broadcasts and circulars</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content class="notices-content">
+        <div class="notice-item" *ngFor="let notice of recentNotices">
+          <div class="notice-details">
+            <span class="notice-title">{{ notice.title }}</span>
+            <div class="notice-meta">
+              <span class="notice-target">{{ notice.target }}</span>
+              <span class="dot">&bull;</span>
+              <span class="notice-date">{{ notice.date }}</span>
+            </div>
+          </div>
+          <app-status-badge [status]="notice.type" [label]="notice.type"></app-status-badge>
+        </div>
+      </mat-card-content>
+      <mat-card-actions align="end">
+        <a mat-button color="primary" routerLink="/notices">View All Circulars</a>
+      </mat-card-actions>
+    </mat-card>
+  </div>
+</div>
