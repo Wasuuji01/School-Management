@@ -8,24 +8,27 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
-import java.util.Collections;
 
 @Component
 public class JwtAuthFilter extends OncePerRequestFilter {
 
     private static final Logger log = LoggerFactory.getLogger(JwtAuthFilter.class);
-    private final JwtTokenProvider tokenProvider;
 
-    public JwtAuthFilter(JwtTokenProvider tokenProvider) {
+    private final JwtTokenProvider tokenProvider;
+    private final CustomUserDetailsService userDetailsService;
+
+    public JwtAuthFilter(JwtTokenProvider tokenProvider, CustomUserDetailsService userDetailsService) {
         this.tokenProvider = tokenProvider;
+        this.userDetailsService = userDetailsService;
     }
 
     @Override
@@ -38,22 +41,24 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             if (StringUtils.hasText(jwt) && tokenProvider.validateToken(jwt)) {
                 String supabaseUid = tokenProvider.getSupabaseUid(jwt);
                 String email = tokenProvider.getEmail(jwt);
+                String lookupKey = supabaseUid != null ? supabaseUid : email;
 
-                // Build a basic principal from JWT claims
-                UserPrincipal principal = UserPrincipal.builder()
-                        .username(email != null ? email : supabaseUid)
-                        .email(email)
-                        .supabaseUid(supabaseUid)
-                        .authorities(Collections.singletonList(new SimpleGrantedAuthority("ROLE_USER")))
-                        .active(true)
-                        .build();
+                UserDetails userDetails = null;
+                try {
+                    if (lookupKey != null) {
+                        userDetails = userDetailsService.loadUserByUsername(lookupKey);
+                    }
+                } catch (UsernameNotFoundException ex) {
+                    log.debug("User {} not found in local database, checking fallback claims", lookupKey);
+                }
 
-                UsernamePasswordAuthenticationToken authentication =
-                        new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities());
-                authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-
-                SecurityContextHolder.getContext().setAuthentication(authentication);
-                RequestContext.setUserId(supabaseUid);
+                if (userDetails != null && userDetails.isEnabled()) {
+                    UsernamePasswordAuthenticationToken authentication =
+                            new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
+                    authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                    SecurityContextHolder.getContext().setAuthentication(authentication);
+                    RequestContext.setUserId(userDetails.getUsername());
+                }
             }
         } catch (Exception ex) {
             log.error("Could not set user authentication in security context", ex);

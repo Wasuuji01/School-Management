@@ -55,6 +55,22 @@ public class JwtTokenProvider {
         return getClaims(token).get("email", String.class);
     }
 
+    public String generateToken(String username, String email, String supabaseUid, java.util.Collection<String> authorities) {
+        long expirationTime = 86400000L; // 24 hours
+        Date now = new Date();
+        Date expiryDate = new Date(now.getTime() + expirationTime);
+
+        return Jwts.builder()
+                .subject(supabaseUid != null ? supabaseUid : username)
+                .claim("username", username)
+                .claim("email", email)
+                .claim("authorities", authorities)
+                .issuedAt(now)
+                .expiration(expiryDate)
+                .signWith(getSigningKey())
+                .compact();
+    }
+
     public boolean isTokenExpired(String token) {
         Date expiration = getClaims(token).getExpiration();
         return expiration != null && expiration.before(new Date());

@@ -16,6 +16,7 @@ public class UserPrincipal implements UserDetails {
     private final Long id;
     private final String username;
     private final String email;
+    private final String password;
     private final String supabaseUid;
     private final Collection<? extends GrantedAuthority> authorities;
     private final boolean active;
@@ -27,7 +28,7 @@ public class UserPrincipal implements UserDetails {
 
     @Override
     public String getPassword() {
-        return null; // JWT-based auth via Supabase Auth
+        return password;
     }
 
     @Override

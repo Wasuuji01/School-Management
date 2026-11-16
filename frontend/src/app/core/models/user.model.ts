@@ -34,4 +34,7 @@ export interface User {
   permissions: string[];
   displayName?: string;
   avatarUrl?: string;
+  createdAt?: string;
+  updatedAt?: string;
+  lastLoginAt?: string;
 }

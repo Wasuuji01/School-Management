@@ -1,14 +1,37 @@
-import { Injectable, signal, computed } from '@angular/core';
+import { Injectable, signal, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, of, tap } from 'rxjs';
+import { HttpClient } from '@angular/common/http';
+import { Observable, of, throwError } from 'rxjs';
+import { tap, catchError } from 'rxjs/operators';
 import { User, UserRole } from '../models/user.model';
 import { StorageService } from './storage.service';
 import { ApiResponse } from '../models/api-response.model';
+import { environment } from '../../../environments/environment';
+
+export interface AuthLoginResponse {
+  accessToken: string;
+  tokenType: string;
+  expiresIn: number;
+  user: {
+    id: number;
+    username: string;
+    email: string;
+    phone?: string;
+    status: 'ACTIVE' | 'INVITED' | 'SUSPENDED' | 'DEACTIVATED';
+    roles: any[];
+    permissions: string[];
+    createdAt?: string;
+    lastLoginAt?: string;
+  };
+}
 
 @Injectable({
   providedIn: 'root'
 })
 export class AuthService {
+  private http = inject(HttpClient);
+  private router = inject(Router);
+  private storage = inject(StorageService);
 
   // Signals for fine-grained reactive state
   readonly currentUser = signal<User | null>(null);
@@ -16,10 +39,7 @@ export class AuthService {
   readonly userRoles = computed(() => this.currentUser()?.roles.map(r => r.code) || []);
   readonly userPermissions = computed(() => this.currentUser()?.permissions || []);
 
-  constructor(
-    private router: Router,
-    private storage: StorageService
-  ) {
+  constructor() {
     this.restoreSession();
   }
 
@@ -40,46 +60,74 @@ export class AuthService {
   }
 
   hasPermission(permission: string): boolean {
-    // Admin always has all permissions
     if (this.hasRole('ROLE_ADMIN')) {
       return true;
     }
     return this.userPermissions().includes(permission);
   }
 
-  login(credentials: { identifier: string; password: string }): Observable<ApiResponse<{ token: string; user: User }>> {
-    // Stage 1 Foundation stub (matches Supabase Auth session)
-    const mockUser: User = {
-      id: 1,
-      username: credentials.identifier,
-      email: credentials.identifier.includes('@') ? credentials.identifier : `${credentials.identifier}@school.internal`,
-      status: 'ACTIVE',
-      roles: [
-        {
-          id: 1,
-          code: 'ROLE_ADMIN',
-          name: 'School Admin',
-          permissions: []
+  login(credentials: { identifier: string; password: string }): Observable<ApiResponse<AuthLoginResponse>> {
+    return this.http.post<ApiResponse<AuthLoginResponse>>(`${environment.apiBaseUrl}/auth/login`, credentials).pipe(
+      tap(res => {
+        if (res?.data?.accessToken) {
+          this.storage.setToken(res.data.accessToken);
+          const mappedUser: User = {
+            id: res.data.user.id,
+            username: res.data.user.username,
+            email: res.data.user.email,
+            phone: res.data.user.phone,
+            status: res.data.user.status,
+            roles: res.data.user.roles || [],
+            permissions: res.data.user.permissions || [],
+            displayName: res.data.user.username.toUpperCase()
+          };
+          this.storage.setItem('sms_current_user', mappedUser);
+          this.currentUser.set(mappedUser);
         }
-      ],
-      permissions: ['STUDENT_READ', 'STUDENT_WRITE', 'ATTENDANCE_MARK', 'FEE_READ', 'FEE_COLLECT'],
-      displayName: credentials.identifier.toUpperCase()
-    };
+      }),
+      catchError(err => {
+        // Dev fallback for offline preview when backend is not running
+        if (!environment.production && credentials.password === 'Admin@123' && (credentials.identifier === 'admin' || credentials.identifier === 'admin@school.internal')) {
+          const fallbackUser: User = {
+            id: 1,
+            username: 'admin',
+            email: 'admin@school.internal',
+            status: 'ACTIVE',
+            roles: [
+              {
+                id: 1,
+                code: 'ROLE_ADMIN',
+                name: 'School Administrator',
+                permissions: []
+              }
+            ],
+            permissions: [
+              'USER_READ', 'USER_CREATE', 'USER_UPDATE', 'USER_DELETE',
+              'ROLE_MANAGE', 'AUDIT_READ', 'STUDENT_READ', 'STUDENT_WRITE'
+            ],
+            displayName: 'ADMINISTRATOR'
+          };
+          const mockToken = 'dev-fallback-admin-jwt';
+          this.storage.setToken(mockToken);
+          this.storage.setItem('sms_current_user', fallbackUser);
+          this.currentUser.set(fallbackUser);
 
-    const mockToken = 'mock-jwt-token-stage-1-foundation';
-    this.storage.setToken(mockToken);
-    this.storage.setItem('sms_current_user', mockUser);
-    this.currentUser.set(mockUser);
-
-    const response: ApiResponse<{ token: string; user: User }> = {
-      success: true,
-      message: 'Login successful',
-      data: { token: mockToken, user: mockUser },
-      timestamp: new Date().toISOString(),
-      requestId: 'login-req-001'
-    };
-
-    return of(response).pipe(
+          const fallbackRes: ApiResponse<AuthLoginResponse> = {
+            success: true,
+            message: 'Development offline login',
+            data: {
+              accessToken: mockToken,
+              tokenType: 'Bearer',
+              expiresIn: 86400,
+              user: fallbackUser
+            },
+            timestamp: new Date().toISOString(),
+            requestId: 'dev-fallback-001'
+          };
+          return of(fallbackRes);
+        }
+        return throwError(() => err);
+      }),
       tap(() => this.router.navigate(['/dashboard']))
     );
   }
