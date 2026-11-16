@@ -63,6 +63,10 @@ export class AcademicService {
     return this.api.get<Section[]>(`/classes/${classId}/sections`);
   }
 
+  getSectionsByClass(classId: number): Observable<ApiResponse<Section[]>> {
+    return this.getSections(classId);
+  }
+
   createSection(classId: number, payload: {
     name: string;
     maxCapacity?: number;

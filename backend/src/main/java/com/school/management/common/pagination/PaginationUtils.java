@@ -1,5 +1,7 @@
 package com.school.management.common.pagination;
 
+import com.school.management.common.response.PagedResponse;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -21,5 +23,9 @@ public final class PaginationUtils {
         String sortProperty = (sortBy != null && !sortBy.isBlank()) ? sortBy : "createdAt";
 
         return PageRequest.of(pageNumber, pageSize, Sort.by(direction, sortProperty));
+    }
+
+    public static <T> PagedResponse<T> toPagedResponse(Page<T> page) {
+        return PagedResponse.from(page);
     }
 }
