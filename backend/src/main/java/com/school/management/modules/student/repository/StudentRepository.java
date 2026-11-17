@@ -37,4 +37,8 @@ public interface StudentRepository extends JpaRepository<Student, Long> {
     );
 
     long countByStatus(StudentStatus status);
+
+    java.util.List<Student> findBySchoolClassIdAndSectionIdOrderByRollNumberAsc(Long classId, Long sectionId);
+
+    java.util.List<Student> findBySchoolClassIdOrderByRollNumberAsc(Long classId);
 }
