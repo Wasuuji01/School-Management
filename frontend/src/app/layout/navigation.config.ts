@@ -79,6 +79,18 @@ export const NAVIGATION_ITEMS: NavItem[] = [
     route: '/notices'
   },
   {
+    label: 'Library',
+    icon: 'local_library',
+    route: '/library',
+    roles: ['ROLE_ADMIN', 'ROLE_PRINCIPAL', 'ROLE_LIBRARIAN', 'ROLE_TEACHER', 'ROLE_STUDENT']
+  },
+  {
+    label: 'Transport',
+    icon: 'directions_bus',
+    route: '/transport',
+    roles: ['ROLE_ADMIN', 'ROLE_PRINCIPAL']
+  },
+  {
     label: 'Reports',
     icon: 'analytics',
     route: '/reports',
