@@ -15,26 +15,36 @@ if not exist "%MAVEN_WRAPPER_PROPERTIES%" (
 for /f "tokens=1,* delims==" %%a in ('findstr "distributionUrl" "%MAVEN_WRAPPER_PROPERTIES%"') do set "DIST_URL=%%b"
 
 for %%i in ("%DIST_URL%") do set "DIST_NAME=%%~ni"
-set "MAVEN_HOME=%USERPROFILE%\.m2\wrapper\dists\%DIST_NAME%"
+set "DISTS_ROOT=%USERPROFILE%\.m2\wrapper\dists"
+set "MAVEN_HOME=%DISTS_ROOT%\%DIST_NAME%"
 
-if not exist "%MAVEN_HOME%" (
-    mkdir "%MAVEN_HOME%"
-    set "DIST_FILE=%MAVEN_HOME%\%DIST_NAME%.zip"
-    echo Downloading Maven from %DIST_URL%
-    powershell -Command "Invoke-WebRequest -Uri '%DIST_URL%' -OutFile '%MAVEN_HOME%\%DIST_NAME%.zip'"
-    powershell -Command "Expand-Archive -Path '%MAVEN_HOME%\%DIST_NAME%.zip' -DestinationPath '%MAVEN_HOME%' -Force"
-    del "%MAVEN_HOME%\%DIST_NAME%.zip"
+REM Reuse any already-cached mvn.cmd in wrapper dists
+if exist "%DISTS_ROOT%" (
+    for /r "%DISTS_ROOT%" %%f in (mvn.cmd) do (
+        if exist "%%f" (
+            call "%%f" %*
+            exit /b %ERRORLEVEL%
+        )
+    )
 )
+
+if not exist "%MAVEN_HOME%" mkdir "%MAVEN_HOME%"
+set "DIST_FILE=%MAVEN_HOME%\%DIST_NAME%.zip"
+echo Downloading Maven from %DIST_URL%
+powershell -NoProfile -Command "Invoke-WebRequest -Uri '%DIST_URL%' -OutFile '%DIST_FILE%'"
+if errorlevel 1 (
+    echo Error: Failed to download Maven from %DIST_URL%
+    exit /b 1
+)
+powershell -NoProfile -Command "Expand-Archive -Path '%DIST_FILE%' -DestinationPath '%MAVEN_HOME%' -Force"
+del "%DIST_FILE%" 2>nul
 
 for /r "%MAVEN_HOME%" %%f in (mvn.cmd) do (
     if exist "%%f" (
-        "%%f" %*
-        goto :end
+        call "%%f" %*
+        exit /b %ERRORLEVEL%
     )
 )
 
 echo Error: mvn.cmd not found in %MAVEN_HOME%
 exit /b 1
-
-:end
-endlocal
