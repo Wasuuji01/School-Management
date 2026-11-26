@@ -12,6 +12,21 @@ if not exist "%MAVEN_WRAPPER_PROPERTIES%" (
     exit /b 1
 )
 
+REM Sanitize or auto-detect JAVA_HOME so Maven never fails on quotes, trailing \bin, or unset env
+if defined JAVA_HOME set "JAVA_HOME=%JAVA_HOME:"=%"
+if defined JAVA_HOME if "%JAVA_HOME:~-1%"=="\" set "JAVA_HOME=%JAVA_HOME:~0,-1%"
+if defined JAVA_HOME if /i "%JAVA_HOME:~-4%"=="\bin" set "JAVA_HOME=%JAVA_HOME:~0,-4%"
+
+if not exist "%JAVA_HOME%\bin\java.exe" (
+    if exist "C:\Program Files\Java\jdk-21.0.12\bin\java.exe" (
+        set "JAVA_HOME=C:\Program Files\Java\jdk-21.0.12"
+    ) else (
+        for /d %%d in ("C:\Program Files\Java\jdk-21*") do (
+            if exist "%%d\bin\java.exe" set "JAVA_HOME=%%d"
+        )
+    )
+)
+
 for /f "tokens=1,* delims==" %%a in ('findstr "distributionUrl" "%MAVEN_WRAPPER_PROPERTIES%"') do set "DIST_URL=%%b"
 
 for %%i in ("%DIST_URL%") do set "DIST_NAME=%%~ni"
